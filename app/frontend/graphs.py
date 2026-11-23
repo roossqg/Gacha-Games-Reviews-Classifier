@@ -11,16 +11,23 @@ from app.data_handle.preprocess_data.preprocess import (
 
 import pandas as pd
 import plotly.express as px
+import logging
+
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
 
 
 @st.cache_data()
 def clean_text(stop_words='Yes',lemma=True):
     data = load_data()
+
     data = tokenize(data,lemma=lemma)
     data = correct_text(data)
 
     if stop_words == 'Yes':
         data = remove_stop_words(data)
+
+    
 
     return data
 

@@ -2,20 +2,22 @@ import nltk
 import pandas as pd
 import string
 import numpy as np
-from nltk.corpus import stopwords
-
 import spacy
+import logging
+
+from nltk.corpus import stopwords
+from app.Evaluations.time_func import timer
 from spacy.tokens import Doc
-
-
 from sklearn.feature_extraction.text import CountVectorizer,TfidfVectorizer
 from spellchecker import SpellChecker
 
-#flow: 1: clean -> tokens -> remove stop -> correct
-#2: stopwords -> word_vector-cloud
+logger = logging.getLogger(__name__)
 
-
+@timer
 def tokenize(data: pd.DataFrame,lemma: bool =True,caps: bool=True) -> pd.DataFrame:
+
+    logger.info('Loading Tokenizer and Data')
+
 
     nlp = spacy.load('en_core_web_sm',disable=['parse','ner'])
     nlp.add_pipe('sentencizer')
@@ -27,6 +29,7 @@ def tokenize(data: pd.DataFrame,lemma: bool =True,caps: bool=True) -> pd.DataFra
     else:
         docs = list(nlp.pipe(data['content'].astype(str).tolist()))
         
+    logger.info('Tokenizing Data...')
 
     if lemma:
         data['word_token'] = [[token.lemma_ for token in doc] for doc in docs]
@@ -36,10 +39,14 @@ def tokenize(data: pd.DataFrame,lemma: bool =True,caps: bool=True) -> pd.DataFra
 
     data['sentence_token'] = [[sent.text for sent in doc.sents] for doc in docs]
 
+    logger.info(f'Text data tokenized!, {data.columns},Types: {data.dtypes},N-Rows:{len(data)}')
+
     return data
 
-
+@timer
 def remove_stop_words(data):
+
+    logger.info('Removing English and Gacha Stopwords...')
 
     nltk.download('stopwords')
     gacha_stopwords = ['game','games','history','story','characters','character','banner','gacha','events','update',
@@ -57,10 +64,13 @@ def remove_stop_words(data):
         for row in data['word_token']
     ]
 
+    logger.info('Success Removed Stopwords!...')
+
     return data
 
-
+@timer
 def correct_text(data):
+    logger.info('Correcting Texts...')
 
     spellchecker = SpellChecker(distance=1)
     nlp = spacy.load('en_core_web_sm')
@@ -75,13 +85,18 @@ def correct_text(data):
 
     data['content'] = [Doc(nlp.vocab,words=re_tokens).text for re_tokens in data['word_token']]
 
+    logger.info(f'Text data corrected,{data.columns},Types: {data.dtypes},N-Rows:{len(data)}')
+
     return data
 
 #counts
+@timer
 def Word_Vector(data: pd.DataFrame,max_features: int =1000,
-                min_df: int = 40,max_df: int = 3000,method: str ='bow')  -> pd.DataFrame:
+                min_df: int = 40,max_df: int = 3000,method: str ='bow')  -> pd.Series:
+
 
     df = data['content'].to_list()
+    logger.info(f'Generating Vectors: method: {method},reviews: {len(data)}')
 
     if method == 'bow':
         bow = CountVectorizer(ngram_range=(1,3),max_features=max_features,min_df=min_df,max_df=max_df)
@@ -90,6 +105,8 @@ def Word_Vector(data: pd.DataFrame,max_features: int =1000,
         summ = np.asarray(X.sum(axis=0)).ravel()
         vocab = bow.get_feature_names_out()
         bow_df = pd.Series(summ,index=vocab)
+
+        logger.info('Vectors Sucessfully Generated!')
 
         return bow_df
 
@@ -100,6 +117,8 @@ def Word_Vector(data: pd.DataFrame,max_features: int =1000,
         summ = np.asarray(X.sum(axis=0)).ravel()
         vocab = tfidf.get_feature_names_out()
         tidif_df = pd.Series(summ,index=vocab)
+
+        logger.info('Vectors Sucessfully Generated!')
 
         return tidif_df
     

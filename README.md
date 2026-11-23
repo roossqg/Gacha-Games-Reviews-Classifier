@@ -35,26 +35,55 @@ Specialized chabot provide support to users,helping with the game features,resum
 - Langchain: Agent architecture
 - Streamlit: Interface | Dashboard
 
+### Models & Algorithms used
+- Sentiment Analysis: VADER -> fast local classification model without have to train
+- LLama3.2 3B: Small and fast model to generate text and reports based on game info and RAG
+
 ### Local model
 
 - The report and chat code uses a quantized Llama model served by Ollama.
 - Embedding generation is a separate step and should be benchmarked before indexing larger datasets.
 
 ### Architecture
+    Gacha_Reviews/
+    |--app/
 
-#### Directories
+        |--frontend/ 
+            |--ai_chat.py #
+            |--evals.py #show evals and tests
+            |--graphs.py
+            |--main.py
+            |--report.py
+            |--sentiment.py
 
-## Data Models and Computing
+        |--Evaluations/
+        |--tests/
+
+        |--llm & AI  #get ai chats & RAG
+            |--llm_report_chats
+
+        |--sentiment_and_topic/
+            |--
+            |--topic_modeling
+        
+        |--data_handle/
+            |--preprocess_data/
+                |--load.py
+                |--preprocess.py
+                |--datasets
+            |--Models/
 
 ### Data Source: 
 Dataset source: https://www.kaggle.com/datasets/jeremypurukan/gacha-game-review
 privided by: https://www.kaggle.com/jeremypurukan
 
 ### Schemas
-### Preprocessing
-### Models & Algorithms used
+#### Full Dataset
 
-### Evaluation methods:
+
+### Preprocessing
+
+## Evaluation methods:
 Evaluations\benchmark_plan.md
 
 

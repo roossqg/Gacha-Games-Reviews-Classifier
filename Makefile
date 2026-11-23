@@ -1,5 +1,6 @@
 app:
 	streamlit run Gacha_Reviews\app\frontend\main.py
+	streamlit run Gacha_Reviews\app\frontend\main.py --logger.level=info
 
 	strealit run Gacha_Reviews\app\frontend\report.py
 
