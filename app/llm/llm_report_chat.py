@@ -1,14 +1,18 @@
-#text -> process + output prompt -> model response
-from ollama import chat
 import pandas as pd
 import json
+import logging
 
-import streamlit as st
-from Gacha_Reviews.app.Models.rag_report import Gacha_Report
+from ollama import chat
+from app.Models.rag_report import Gacha_Report
+from app.Evaluations.time_func import timer
 
-#data = pd.read_csv('Gacha_Reviews/Datasets/wuwa_processed.csv')
 
-def report_generate(data: pd.DataFrame,game: str) ->  json :
+logger = logging.getLogger(__name__)
+
+@timer
+def report_generate(data: pd.DataFrame,game: str):
+
+    logger.info(f"Getting Data and Prompts...")
 
     data = data[data['game'] == game]
 
@@ -37,6 +41,7 @@ def report_generate(data: pd.DataFrame,game: str) ->  json :
 
             {'role': 'user','content': msg + info}]
 
+    logger.info(f'Generating Report for game: {game}...')
     
     response = chat(
         model='llama3.2:3b-instruct-q4_K_M',
@@ -46,8 +51,7 @@ def report_generate(data: pd.DataFrame,game: str) ->  json :
         options={'temperature':0.3}
     )
 
+    logger.info('Reported Generated!')
+
     return (f'Bot: {response['message']['content']}')
 
-
-
-#print(report_generate(data))
