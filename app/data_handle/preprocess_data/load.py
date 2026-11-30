@@ -1,17 +1,23 @@
 import pandas as pd
 import logging
 
+from app.settings import GENSHIN_DATASET,WUWA_DATASET,HONKAI_DATASET,BLUE_DATASET,ZENLESS_DATASET
+
 logger = logging.getLogger(__name__)
 
 def load_data() -> pd.DataFrame:
 
     logger.info('Loading Data...')
 
-    df1 = pd.read_csv("Gacha_Reviews/app/data_handle/preprocess_data/Datasets/wuwa_processed.csv")
-    df2 = pd.read_csv("Gacha_Reviews/app/data_handle/preprocess_data/Datasets/zenless_processed.csv")
-    df3 = pd.read_csv("Gacha_Reviews/app/data_handle/preprocess_data/Datasets/hsr_processed.csv")
-    df4 = pd.read_csv("Gacha_Reviews/app/data_handle/preprocess_data/Datasets/genshin_processed.csv")
-    df5 = pd.read_csv("Gacha_Reviews/app/data_handle/preprocess_data/Datasets/blue_processed.csv")
+    try:
+        df1 = pd.read_csv(WUWA_DATASET)
+        df2 = pd.read_csv(GENSHIN_DATASET)
+        df3 = pd.read_csv(HONKAI_DATASET)
+        df4 = pd.read_csv(ZENLESS_DATASET)
+        df5 = pd.read_csv(BLUE_DATASET)
+
+    except Exception as e:
+        raise FileExistsError(f"It is not possible load datasets: {e}")
 
     df1['game'] = 'Wuthering Waves'
     df2['game'] = 'Zenless Zone Zero'
