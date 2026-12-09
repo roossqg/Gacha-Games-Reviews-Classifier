@@ -14,50 +14,70 @@ from spellchecker import SpellChecker
 logger = logging.getLogger(__name__)
 
 @timer
-def tokenize(data: pd.DataFrame,lemma: bool =True,caps: bool=True) -> pd.DataFrame:
+def tokenize(df: pd.DataFrame,lemma: bool =True,caps: bool=True) -> pd.DataFrame:
+
+    if 'content' not in list(df.columns):
+        raise ValueError('dataframe does not contain ´content´ column.')
 
     logger.info('Loading Tokenizer and Data')
 
+    try:
+        nlp = spacy.load('en_core_web_sm',disable=['parse','ner'])
+        nlp.add_pipe('sentencizer')
+        
+        data = df.dropna(subset=['content']).copy()
 
-    nlp = spacy.load('en_core_web_sm',disable=['parse','ner'])
-    nlp.add_pipe('sentencizer')
-    
-    data = data.dropna(subset=['content']).copy()
+        logger.info(f'N Dropped rows: {len(df) - len(data)}')
 
-    if caps:
-        docs = list(nlp.pipe(data['content'].astype(str).str.lower().tolist()))
-    else:
-        docs = list(nlp.pipe(data['content'].astype(str).tolist()))
+        if caps:
+            docs = list(nlp.pipe(data['content'].astype(str).str.lower().tolist()))
+        else:
+            docs = list(nlp.pipe(data['content'].astype(str).tolist()))
+
+    except Exception as exc:
+        raise TimeoutError(f'Problem when creating NLP pipeline: {exc}') from exc
         
     logger.info('Tokenizing Data...')
 
-    if lemma:
-        data['word_token'] = [[token.lemma_ for token in doc] for doc in docs]
+    try: 
+        if lemma:
+            data['word_token'] = [[token.lemma_ for token in doc] for doc in docs]
 
-    else:
-        data['word_token'] = [[token.text for token in doc] for doc in docs]
+        else:
+            data['word_token'] = [[token.text for token in doc] for doc in docs]
 
-    data['sentence_token'] = [[sent.text for sent in doc.sents] for doc in docs]
+        data['sentence_token'] = [[sent.text for sent in doc.sents] for doc in docs]
+
+    except Exception as exc:
+        raise TimeoutError(f'Problem when tokenizing words or sentence: {exc}') from exc
+
 
     logger.info(f'Text data tokenized!, {data.columns},Types: {data.dtypes},N-Rows:{len(data)}')
 
     return data
 
 @timer
-def remove_stop_words(data):
+def remove_stop_words(data: pd.DataFrame):
+
+    if 'word_token' not in list(data.columns):
+        raise ValueError('Data not contains text for correct, column: word_token')
 
     logger.info('Removing English and Gacha Stopwords...')
 
-    nltk.download('stopwords')
-    gacha_stopwords = ['game','games','history','story','characters','character','banner','gacha','events','update',
-                             'gaming','play','player','players','mobile','phone','summon','summons','summoning',
-                             'pull','pulls','pulling','roll','rolls','rolling','banners','spark','pity',
-                             'rate','rates','drop','drops','graphic','meta','s','ss','star','stars','stats',
-                             'stat','list','tier','level','lvl']
-     
-    
-    stopwords_set = set(stopwords.words('english') + gacha_stopwords)
-    punctuation_set = set(string.punctuation)
+    try:
+        nltk.download('stopwords')
+        gacha_stopwords = ['game','games','history','story','characters','character','banner','gacha','events','update',
+                                'gaming','play','player','players','mobile','phone','summon','summons','summoning',
+                                'pull','pulls','pulling','roll','rolls','rolling','banners','spark','pity',
+                                'rate','rates','drop','drops','graphic','meta','s','ss','star','stars','stats',
+                                'stat','list','tier','level','lvl']
+        
+        
+        stopwords_set = set(stopwords.words('english') + gacha_stopwords)
+        punctuation_set = set(string.punctuation)
+
+    except Exception as exc:
+        raise TimeoutError(f'Error when loading stopwords: {exc}') from exc
 
     data['word_token'] = [
         [word for word in row if word not in stopwords_set and word not in punctuation_set]
