@@ -6,7 +6,7 @@ import spacy
 import logging
 
 from nltk.corpus import stopwords
-from Gacha_Reviews.app.time_func import timer
+from app.time_func import timer
 from spacy.tokens import Doc
 from sklearn.feature_extraction.text import CountVectorizer,TfidfVectorizer
 from spellchecker import SpellChecker

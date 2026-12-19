@@ -4,7 +4,7 @@ import logging
 
 from ollama import chat
 from app.Models.rag_report import Gacha_Report
-from Local_Agent.time_func import timer
+from app.time_func import timer
 
 
 logger = logging.getLogger(__name__)
@@ -33,10 +33,11 @@ def report_generate(data: pd.DataFrame,game: str):
 
     prompts = [
             {'role': 'system',
-            'content':'''You are a gacha reviews analyser which generate reports about each game.'''},
+            'content':'''You are a gacha reviews analyser which generate reports about
+            each game reviews and provide a overview of users experience about game.'''},
 
             #EXAMPLES
-            {'role':'user','content':'generate a resume about the game.'},
+            {'role':'user','content':'generate a resume about the game reviews.'},
             {'role':'assistant','content': json.dumps(example_output,indent=2)},
 
             {'role': 'user','content': msg + info}]
