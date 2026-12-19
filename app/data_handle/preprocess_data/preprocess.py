@@ -6,7 +6,7 @@ import spacy
 import logging
 
 from nltk.corpus import stopwords
-from app.Evaluations.time_func import timer
+from Gacha_Reviews.time_func import timer
 from spacy.tokens import Doc
 from sklearn.feature_extraction.text import CountVectorizer,TfidfVectorizer
 from spellchecker import SpellChecker
@@ -89,21 +89,36 @@ def remove_stop_words(data: pd.DataFrame):
     return data
 
 @timer
-def correct_text(data):
+def correct_text(data: pd.DataFrame):
+
+    if 'word_token' not in list(data.columns):
+        raise ValueError('Column ´word token´ not found in data.')
+
+    if 'content' not in list(data.columns):
+        raise ValueError('Column ´content´ not found in data')
+
+    if data.empty:
+        raise ValueError('DataFrame is empty')
+
+    
     logger.info('Correcting Texts...')
 
-    spellchecker = SpellChecker(distance=1)
-    nlp = spacy.load('en_core_web_sm')
+    try:
+        spellchecker = SpellChecker(distance=1)
+        nlp = spacy.load('en_core_web_sm')
 
-    vocab = {w for review in data['word_token'] for w in review}
-    unknown = spellchecker.unknown([w for w in vocab if w.isalpha()])
+        vocab = {w for review in data['word_token'] for w in review}
+        unknown = spellchecker.unknown([w for w in vocab if w.isalpha()])
 
-    mappping = {w: (spellchecker.correction(w) or w) for w in unknown}
+        mappping = {w: (spellchecker.correction(w) or w) for w in unknown}
 
-    data['word_token'] = [[mappping.get(w,w) for w in review]
-                    for review in data['word_token']]
+        data['word_token'] = [[mappping.get(w,w) for w in review]
+                        for review in data['word_token']]
 
-    data['content'] = [Doc(nlp.vocab,words=re_tokens).text for re_tokens in data['word_token']]
+        data['content'] = [Doc(nlp.vocab,words=re_tokens).text for re_tokens in data['word_token']]
+
+    except Exception as exc:
+        raise TimeoutError(f'Error when using Spellchecker: {exc}') from exc
 
     logger.info(f'Text data corrected,{data.columns},Types: {data.dtypes},N-Rows:{len(data)}')
 
@@ -116,29 +131,66 @@ def Word_Vector(data: pd.DataFrame,max_features: int =1000,
 
 
     df = data['content'].to_list()
-    logger.info(f'Generating Vectors: method: {method},reviews: {len(data)}')
+
+    if 'content' not in list(data.columns):
+        raise ValueError('Column ´content´ not in dataframe')
+
+    if data.empty:
+        raise ValueError('DataFrame is empty')
+
+    invalid_data = data['content'].isna()
+
+    if invalid_data.any():
+        raise ValueError(f'Column: ´content´ contains {invalid_data.sum()} null values')
+
+    if not data['content'].map(lambda value: isinstance(value,str)).all():
+        raise TypeError('Not all values are strings')
+
+    if method not in {'bow','tfidf'}:
+        raise ValueError(f'Invalid method: {method}')
+
+    if min_df > max_df or max_df <=0 or min_df <=0 or max_features <=0:
+        raise ValueError('Parameters: min_df,max_df or max_features have incoerent values')
+
+    if not isinstance(min_df,int) or not isinstance(max_df,int) or not isinstance(max_features,int):
+        raise TypeError('Parameters: min_df,max_df or max_features are not int types')
+
+    logger.info(f'''Generating Vectors ,
+                    {{'method': {method},
+                    'reviews': {len(data)},
+                    'max_features': {max_features},
+                    'min_df': {min_df},
+                    'max_df': {max_df}}}''')
 
     if method == 'bow':
-        bow = CountVectorizer(ngram_range=(1,3),max_features=max_features,min_df=min_df,max_df=max_df)
-        X = bow.fit_transform(df)
+        try:
+            bow = CountVectorizer(ngram_range=(1,3),max_features=max_features,min_df=min_df,max_df=max_df)
+            X = bow.fit_transform(df)
 
-        summ = np.asarray(X.sum(axis=0)).ravel()
-        vocab = bow.get_feature_names_out()
-        bow_df = pd.Series(summ,index=vocab)
+            summ = np.asarray(X.sum(axis=0)).ravel()
+            vocab = bow.get_feature_names_out()
+            bow_df = pd.Series(summ,index=vocab)
 
-        logger.info('Vectors Sucessfully Generated!')
+            logger.info('Vectors Sucessfully Generated!')
+
+        except Exception as exc:
+            raise TimeoutError(f'Error when converting word_vector: {exc}') from  exc
 
         return bow_df
 
     elif method == 'tfidf':
-        tfidf = TfidfVectorizer(ngram_range=(1,3),max_features=max_features,min_df=min_df)
-        X = tfidf.fit_transform(df)
+        try:
+            tfidf = TfidfVectorizer(ngram_range=(1,3),max_features=max_features,min_df=min_df)
+            X = tfidf.fit_transform(df)
 
-        summ = np.asarray(X.sum(axis=0)).ravel()
-        vocab = tfidf.get_feature_names_out()
-        tidif_df = pd.Series(summ,index=vocab)
+            summ = np.asarray(X.sum(axis=0)).ravel()
+            vocab = tfidf.get_feature_names_out()
+            tidif_df = pd.Series(summ,index=vocab)
 
-        logger.info('Vectors Sucessfully Generated!')
+            logger.info('Vectors Sucessfully Generated!')
+
+        except Exception as exc:
+            raise TimeoutError(f'Error when converting word_vector: {exc}') from  exc
 
         return tidif_df
     

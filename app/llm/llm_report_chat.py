@@ -4,7 +4,7 @@ import logging
 
 from ollama import chat
 from app.Models.rag_report import Gacha_Report
-from app.Evaluations.time_func import timer
+from Gacha_Reviews.time_func import timer
 
 
 logger = logging.getLogger(__name__)
