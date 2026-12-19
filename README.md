@@ -78,13 +78,18 @@ Dataset source: https://www.kaggle.com/datasets/jeremypurukan/gacha-game-review
 privided by: https://www.kaggle.com/jeremypurukan
 
 ### Schemas
+- Original Full Dataset
+- Report 
+- Sentiment Dataset
+
 #### Full Dataset
 
+### Preprocessing: app/data_handle
+- analyst.py: specific transformations and plots of data
 
-### Preprocessing
-
-## Evaluation methods:
-Evaluations\benchmark_plan.md
+/preprocess_data;
+- load.py: get and gather all data
+- preprocess.py: tecniques to clean data,standarlize and transformations
 
 
 ## Quick Start
